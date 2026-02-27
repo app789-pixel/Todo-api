@@ -1,10 +1,13 @@
 package com.example.todo.controller;
 
-import com.example.todo.entity.Task;
+import com.example.todo.dto.TaskDTO;
 import com.example.todo.service.TaskService;
-import com.example.todo.service.UserService;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,33 +18,48 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.validation.Valid;
 import java.security.Principal;
-import java.util.List;
 
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/tasks")
 public class TaskController {
-    @Autowired
-    private TaskService taskService;
-    @Autowired private UserService userService;
+
+    private final TaskService taskService;
 
     @GetMapping
-    public List<Task> listTasks(Principal principal) {
-        return taskService.getTasksForUser(principal.getName());
+    public Page<TaskDTO> listTasks(
+            Principal principal,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+
+        return taskService.getTasksForUser(principal.getName(), pageable);
     }
 
     @PostMapping
-    public Task create(@RequestBody Task task, Principal principal) {
-        return taskService.create(task, principal.getName());
+    public ResponseEntity<TaskDTO> create(
+            @Valid @RequestBody TaskDTO taskDTO,
+            Principal principal) {
+
+        TaskDTO created = taskService.createTask(taskDTO, principal.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Task task, Principal principal) {
-        return taskService.update(id, task, principal.getName());
+    public ResponseEntity<TaskDTO> update(
+            @PathVariable Long id,
+            @Valid @RequestBody TaskDTO taskDTO,
+            Principal principal) {
+
+        TaskDTO updated = taskService.updateTask(id, taskDTO, principal.getName());
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> delete(@PathVariable Long id, Principal principal) {
-        return taskService.delete(id, principal.getName());
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id,
+            Principal principal) {
+        taskService.deleteTask(id, principal.getName());
+        return ResponseEntity.noContent().build();
     }
 }

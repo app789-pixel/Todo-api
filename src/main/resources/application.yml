@@ -1,18 +1,27 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:testdb
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
     username: sa
     password:
   jpa:
+    defer-datasource-initialization: true
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
   sql:
     init:
       mode: always
   h2:
     console:
       enabled: true
+
 server:
   port: 8080
+
+jwt:
+  secret: "2ab8492fa89d2fd776886a329e267adf23466081b1a6a83888d38e7d14811521"
+  expiration-ms: 86400000
